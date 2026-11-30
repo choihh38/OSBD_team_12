@@ -29,6 +29,8 @@ SERPAPI_URL = "https://serpapi.com/search.json"
 MAX_RESULTS = 5
 CACHE_TTL = 3600  # 1시간
 CACHE_DIR = Path(os.getenv("SEARCH_CACHE_DIR", ".search_cache"))
+# 호출 횟수 기록은 캐시를 지워도 남도록 별도 폴더에 둔다.
+QUOTA_DIR = Path(os.getenv("SEARCH_QUOTA_DIR", ".search_quota"))
 # SerpApi 무료 플랜은 월 250회. 여유를 두고 기본 200회로 제한한다.
 MONTHLY_LIMIT = int(os.getenv("SERPAPI_MONTHLY_LIMIT", "200"))
 # 상품명 유사도(0~100)가 이 값 이상이면 동일 상품으로 본다 (Gemini 분류 실패 시 대체용)
@@ -41,12 +43,12 @@ def _cache_path(name):
 
 
 def _quota_path():
-    return CACHE_DIR / f"serpapi_quota_{date.today().strftime('%Y-%m')}.txt"
+    return QUOTA_DIR / f"serpapi_quota_{date.today().strftime('%Y-%m')}.txt"
 
 
 def _use_quota():
     """SerpApi 호출 1회를 기록한다. 한도를 넘으면 False."""
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    QUOTA_DIR.mkdir(parents=True, exist_ok=True)
     path = _quota_path()
     try:
         used = int(path.read_text())
@@ -162,6 +164,7 @@ def _fetch_products(keyword):
             "price": price,
             "link": link,  # API가 반환한 URL 그대로 사용
             "source": source,
+            "mall": source,  # docs/interface.md 의 키 이름(mall)과 맞춤
             "type": "unknown",
             "image": item.get("thumbnail"),
             "rating": item.get("rating"),
@@ -214,6 +217,13 @@ def _classify(products, keyword):
 
 def _needs_classify(products):
     return any(p.get("type") not in ("same", "alternative") for p in products)
+
+
+def lowest_same(products):
+    """동일 상품(same) 중 가장 싼 항목 1개. 없으면 None.
+    구매 판단용 최저가는 대체상품이 아니라 동일 상품만으로 계산해야 한다."""
+    same = [p for p in products if p.get("type") == "same"]
+    return min(same, key=lambda p: p["price"]) if same else None
 
 
 def _save_cache(path, products):
