@@ -240,3 +240,4 @@ __marimo__/
 *.log
 output/
 .search_cache/
+.search_quota/
