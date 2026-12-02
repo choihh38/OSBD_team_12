@@ -1,36 +1,61 @@
-# 10주차 팀 데이터 인터페이스 정의서
+# 12주차 모듈 인터페이스 (실제 코드 기준)
 
-우리 프로젝트의 각 모듈(OCR -> 가격 변환 -> 검색 -> 판단) 간에 주고받을 데이터 형식을 다음과 같이 확정합니다.
+앱(`app/main.py`)은 아래 함수만 사용한다. 모든 실행은 프로젝트 루트에서 한다.
 
----
+## 전체 흐름
 
-## 1. A파트 (OCR) ➡️ B파트 (가격 변환) 및 전체 공통
-- **역할**: 이미지에서 텍스트를 추출하여 상품명과 브랜드, 현지 가격 정보를 넘겨줍니다.
-- **데이터 형식**: Python `dict` (딕셔너리)
-- **Key 명세**:
-  - `brand` (str): 인식된 브랜드명 (예: "Sony")
-  - `product_name` (str): 인식된 상품 모델명 (예: "WH-1000XM5")
-  - `local_price` (int): 영수증 또는 라벨에서 인식된 현지 가격 숫자 (예: 39800)
+사진 → `inspect_product_info` → 사용자 확인·수정(`apply_user_confirmation`)
+→ `extract_price` → `convert_to_krw` → `search_products` → `lowest_same` → `judge_price`
 
----
+## ocr (A) — `ocr/team_interface.py`
 
-## 2. B파트 (가격 변환) ➡️ 공통 및 화면 표시
-- **역할**: 선택된 현지 통화와 A파트가 준 가격을 바탕으로 원화(KRW)로 환산합니다.
-- **데이터 형식**: Python `int` (정수형 변수)
-- **출력 데이터**: `krw_price` (예: 360000)
+| 함수 | 입력 | 반환 |
+|---|---|---|
+| `inspect_product_info(image_path)` | 이미지 경로 | dict (아래) |
+| `apply_user_confirmation(fields, **수정값)` | `fields`, brand/product_name/model/price_text | 4개 키 dict. product_name이 비면 `ValueError` |
 
----
+`inspect_product_info` 반환 키:
+- `fields`: `{brand, product_name, model, price_text}` (값은 str 또는 None)
+- `product_name_candidates`: 상품명 후보 목록 (자동 확정하지 않음)
+- `missing_fields`: 못 찾은 필드 이름 목록
+- `ocr_lines`: `[{text, score}]` — score 0.7 미만이면 화면에서 강조
+- 그 외: `brand_candidates`, `model_candidates`, `price_candidates`, `variant_candidates`, `volume_candidates`, `ambiguous_fields`, `evidence`, `needs_confirmation`
 
-## 3. C파트 (국내 온라인 검색) ➡️ 공통 및 화면 표시
-- **역할**: A파트가 찾아낸 상품명(`product_name`)을 바탕으로 국내 쇼핑몰 최저가들을 검색해 리스트로 반환합니다.
-- **데이터 형식**: Python `list` 안에 `dict`가 들어간 형태 (`list of dict`)
-- **Key 명세**:
-  - `mall` (str): 쇼핑몰 이름 (예: "쿠팡", "네이버")
-  - `price` (int): 해당 쇼핑몰의 판매 가격 (예: 420000)
-  - `link` (str): 해당 상품 상세 페이지 URL (예: "https://...")
+OCR 실패(파일 없음, 읽기 실패 등)는 예외로 전달되며 앱이 메시지로 안내한다.
 
----
+## price (B) — `price/price.py`
 
-## 4. 4인 공통 (구매 여부 판단 및 최종 추천)
-- **역할**: B파트의 `krw_price`와 C파트의 최저가 데이터를 비교하여 최종 추천 문구와 효과를 화면에 출력합니다.
+| 함수 | 입력 | 반환 |
+|---|---|---|
+| `extract_price(text, currency, allow_bare=False)` | 가격 문구, 통화코드(JPY/CNY/USD/EUR) | 금액(`Decimal`) 또는 `None` |
+| `convert_to_krw(amount, currency)` | 금액(`Decimal`), 통화코드 | dict (아래) |
 
+`convert_to_krw` 반환: `{amount, currency, rate, krw, date, source, fetched_at, stale}`
+- `krw`: 원 단위로 반올림한 `Decimal`
+- `date`: 환율 기준일, `fetched_at`: 조회 시각, `source`: "Frankfurter"
+- `stale`: API 실패로 마지막 성공 환율(캐시)을 썼으면 `True`
+- 예외: `ValueError`(입력·환율 데이터 이상), `requests.RequestException`(API 실패 + 캐시 없음)
+- 환율은 통화별로 1시간 캐시한다.
+- `¥`은 JPY/CNY 공용이므로 통화는 사용자가 화면에서 직접 선택한다.
+
+## search (C) — `search/search_products.py`
+
+| 함수 | 입력 | 반환 |
+|---|---|---|
+| `search_products(product_name)` | 검색어 | `[{name, price, link, source, mall, type, ...}]` (최대 5개, 실패·없음은 `[]`) |
+| `lowest_same(products)` | 위 목록 | `type == "same"` 중 최저가 1개 또는 `None` |
+
+- `type`: `same`(동일상품) / `alternative`(대체상품)
+- `price`는 원 단위 정수, `mall`과 `source`는 같은 값
+- 검색 실패와 결과 없음 모두 `[]`이다. 앱은 `SERPAPI_API_KEY` 유무로만 구분한다.
+
+## judge (B) — `judge/judge.py`
+
+| 함수 | 입력 | 반환 |
+|---|---|---|
+| `judge_price(foreign_krw, domestic_krw)` | 환산가, 국내 최저가 | `{decision, difference, saving_rate, reason}` |
+
+- `decision`: "해외 구매 고려" / "해외 구매 보류" / "가격 동일"
+- `difference`: 차액(원, 절대값), `saving_rate`: 해외가 쌀 때만 값이 있고 아니면 0
+- 앱은 차액 퍼센트(국내가 대비)를 별도로 계산해 표시한다.
+- 배송비·세금·결제 수수료는 포함하지 않는다.
