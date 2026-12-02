@@ -2,7 +2,7 @@
 
 > OSBD 12팀
 >
-> 여행지에서 상품 사진을 찍으면 OCR로 상품 정보와 가격을 인식하고,
+> 여행지에서 상품 사진을 찍어 올리면 OCR로 상품 정보와 가격을 인식하고,
 > 현지 가격을 원화로 환산해 국내 판매가와 비교한 뒤 **구매 / 보류**를 근거와 함께 알려줍니다.
 
 ## 주요 흐름
@@ -11,33 +11,37 @@
 사진 업로드 → OCR 인식 → 사용자 확인·수정 → 원화 환산 → 국내가 검색 → 구매/보류 판단
 ```
 
+OCR 결과는 틀릴 수 있으므로, 사용자가 상품명·가격을 확인하고 고친 뒤에만 검색합니다.
+
 ## 폴더 구조
 
 | 폴더 | 역할 | 담당 |
 |---|---|---|
 | `ocr/` | 상품 사진에서 브랜드·상품명·모델명·가격 인식 (PaddleOCR, OpenCV 전처리) | A |
-| `price/` | 가격 문자열에서 통화·금액 추출, 환율 API로 원화 환산 | B |
+| `price/` | 가격 문구에서 금액 추출, 환율 API로 원화 환산 | B |
 | `judge/` | 환산가와 국내가를 비교해 차액과 구매/보류 근거 산출 | B |
-| `search/` | 국내 판매가 검색, RapidFuzz로 상품명 보정 및 동일·대체상품 분류 | C |
+| `search/` | 국내 판매가 검색, 동일·대체상품 분류 | C |
 | `app/` | Streamlit 사용자 화면, 전체 모듈 연결 | D |
-| `samples/` | 테스트·검증용 상품 사진, 정답표 | 전원 |
+| `samples/` | 테스트·검증용 상품 사진 | 전원 |
 | `docs/` | 인터페이스 명세, 조사 결과, 실패 사례 등 문서 | 전원 |
+| `tests/` | 단위 테스트 | 전원 |
 
-## 모듈 인터페이스 (초안)
+## 모듈 인터페이스
 
-> 10주차 회의 후 `docs/interface.md`에서 확정합니다.
+자세한 반환 형식은 [`docs/interface.md`](docs/interface.md)를 봅니다.
 
 | 모듈 | 함수 | 반환 |
 |---|---|---|
-| ocr | `extract_product_info(image_path)` | `{brand, product_name, model, price_text}` |
-| price | `extract_price(text)` | 통화, 금액 |
-| price | `convert_to_krw(amount, currency)` | 환산 금액, 환율 출처, 조회 시각 |
-| search | `search_products(product_name)` | `[{name, price, link, source}, ...]` |
-| judge | (10주차 확정) | 차액(원·%), 구매/보류 근거 문구 |
+| ocr | `inspect_product_info(image_path)` | 브랜드·상품명·모델·가격 문구와 후보, OCR 글자별 신뢰도 |
+| ocr | `apply_user_confirmation(fields, **수정값)` | 사용자가 확인한 4개 필드 |
+| price | `extract_price(text, currency)` | 금액(`Decimal`) 또는 `None` |
+| price | `convert_to_krw(amount, currency)` | 환산 금액, 환율, 기준일, 출처, 조회 시각 |
+| search | `search_products(product_name)` | `[{name, price, link, source, type, ...}]` |
+| judge | `judge_price(foreign_krw, domestic_krw)` | 차액, 구매/보류 판단, 근거 문구 |
 
 ## 설치 및 실행
 
-**요구 사항:** Python 3.10 ~ 3.12
+**요구 사항:** Python 3.10 ~ 3.12 (3.13 이상에서는 `paddlepaddle`이 설치되지 않습니다)
 
 ```bash
 # 1. 저장소 받기
@@ -54,11 +58,40 @@ pip install -r requirements.txt
 # 4. API 키 설정 (.env에 실제 키 입력)
 cp .env.example .env
 
-# 5. 실행
+# 5. 실행 (반드시 프로젝트 루트에서)
 streamlit run app/main.py
 ```
 
-> 실행 파일 이름은 10주차 app 뼈대 제작 후 확정합니다.
+### `.env` 설정
+
+| 키 | 용도 | 비고 |
+|---|---|---|
+| `SERPAPI_API_KEY` | 국내가 검색 (SerpApi) | 필수. 없으면 검색 결과가 비어 있음 |
+| `GEMINI_API_KEY` | 동일/대체상품 분류 (Gemini) | 선택. 없으면 RapidFuzz 유사도로 분류 |
+
+환율은 Frankfurter API를 사용하며 키가 필요 없습니다. `.env`는 GitHub에 올라가지 않습니다.
+
+> 처음 실행하면 PaddleOCR 모델을 내려받느라 시간이 걸리고 인터넷 연결이 필요합니다.
+
+## 사용 방법
+
+1. 상품 라벨이나 가격표 사진을 올리고 현지 통화를 선택한 뒤 **사진 분석**을 누릅니다.
+2. 인식된 글자를 확인하고, 신뢰도가 낮은 글자(⚠️)와 상품명·가격을 직접 고칩니다. 상품명은 필수입니다.
+3. **확인하고 가격 비교**를 누르면 원화 환산가와 국내 판매가가 표로 나옵니다.
+4. 마지막에 차액과 구매/보류 판단 근거가 표시됩니다. 배송비·세금·결제 수수료는 포함되지 않습니다.
+
+## 테스트
+
+```bash
+python -m unittest discover -s tests
+```
+
+## 알려진 한계
+
+- 반사, 기울임, 장식 글꼴에서는 OCR 오인식이 남아 있습니다.
+- 상품명은 자동으로 확정하지 않으며, 사용자가 확인해야 합니다.
+- `$`, `¥`는 여러 나라에서 쓰이므로 통화는 사용자가 직접 선택합니다.
+- 국내가 검색은 SerpApi 월 호출 한도 안에서만 동작합니다.
 
 ## 협업 규칙
 
