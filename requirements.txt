@@ -20,3 +20,7 @@ pytest
 # 검증 자료 정리, 그래프 (13주차)
 pandas
 matplotlib
+# Gemini 상품 분류 (search)
+google-genai
+# 이미지 처리 (ocr)
+opencv-python
