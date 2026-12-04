@@ -1,0 +1,5 @@
+﻿preprocess,metric,success_count,evaluated_count,accuracy_percent
+none,name,4,18,22.22
+none,price,12,18,66.67
+clahe,name,5,18,27.78
+clahe,price,12,18,66.67

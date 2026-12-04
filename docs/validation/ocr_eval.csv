@@ -1,1 +1,37 @@
-image,preprocess,name_ok,price_ok,note
+﻿image,preprocess,name_ok,price_ok,note
+p01.png,none,0,1,べ를 ベ로 오인식
+p01.png,clahe,0,1,べ를 ベ로 오인식
+p02.png,none,0,1,상품명과 맛 이름 오인식
+p02.png,clahe,0,1,상품명과 맛 이름 오인식
+p03.png,none,0,1,상품명 오인식 및 微粒 누락
+p03.png,clahe,0,1,상품명 오인식 및 微粒 누락
+p04.png,none,0,1,none은 ロ 누락; clahe는 가격표의 ロキソニンS와 포장의 テープL로 확인
+p04.png,clahe,1,1,none은 ロ 누락; clahe는 가격표의 ロキソニンS와 포장의 テープL로 확인
+p05.png,none,0,1,브랜드 Amy’s 누락; clahe에서 CASSEROLE 추가 검출
+p05.png,clahe,0,1,브랜드 Amy’s 누락; clahe에서 CASSEROLE 추가 검출
+p06.png,none,0,0,CHOCOLATE CREME 누락; 458로 인식해 소수점 누락
+p06.png,clahe,0,0,CHOCOLATE CREME 누락; 458로 인식해 소수점 누락
+p07.png,none,0,1,Oreo 누락; 소수 쉼표 표기는 1.39와 동등
+p07.png,clahe,0,1,Oreo 누락; 소수 쉼표 표기는 1.39와 동등
+p08.png,none,1,1,상품명은 여러 상자에 분리; 가격 6.와 90은 동일 가격표의 인접 상자로 확인
+p08.png,clahe,1,1,상품명은 여러 상자에 분리; 가격 6.와 90은 동일 가격표의 인접 상자로 확인
+p10.png,none,1,1,ALMONDCRUSH의 공백 차이 허용
+p10.png,clahe,1,1,ALMONDCRUSH의 공백 차이 허용
+p11.png,none,0,1,アネッサ 및 パーフェクト 오인식
+p11.png,clahe,0,1,アネッサ 및 パーフェクト 오인식
+p12.png,none,0,1,상세 상품명 누락
+p12.png,clahe,0,1,상세 상품명 누락
+p15.png,none,0,1,브랜드와 상세 상품명 오인식
+p15.png,clahe,0,1,브랜드와 상세 상품명 오인식
+p16.png,none,0,0,Fresh Impact 누락; 가격 미검출
+p16.png,clahe,0,0,Fresh Impact 누락; 642로 인식해 소수점 누락
+p17.png,none,0,0,BOOST를 BCOST로 오인식; $818로 인식해 소수점 누락
+p17.png,clahe,0,0,BOOST를 BCOST로 오인식; $818로 인식해 소수점 누락
+p18.png,none,0,0,PODS와 free & gentle 오인식; 214로 인식해 정답 21.44 불일치
+p18.png,clahe,0,0,PODS와 free & gentle 오인식; 214로 인식해 정답 21.44 불일치
+p19.png,none,0,0,mit 및 LOVELY ROMANCE 누락; 265로 인식해 소수점 누락
+p19.png,clahe,0,0,mit 및 LOVELY ROMANCE 누락; 265로 인식해 소수점 누락
+p21.png,none,1,0,상품명 구성요소 모두 검출; 795로 인식해 소수점 누락
+p21.png,clahe,1,0,상품명 구성요소 모두 검출; 795로 인식해 소수점 누락
+p22.png,none,1,1,브랜드 뒤 + 기호를 제외하고 상품명 구성요소 확인
+p22.png,clahe,1,1,브랜드 뒤 + 기호를 제외하고 상품명 구성요소 확인

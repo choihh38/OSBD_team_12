@@ -1,1 +1,19 @@
-image,product_name,price,currency,condition,language
+﻿image,product_name,price,currency,condition,language
+p01.png,たべっ子BABY,148,JPY,정면,ja
+p02.png,キットカット オトナの甘さ ストロベリー,348,JPY,기울임,ja
+p03.png,パブロンSゴールドW 微粒,1880,JPY,정면 저해상도,ja
+p04.png,ロキソニンS テープL,1580,JPY,정면,ja
+p05.png,Amy’s BOWLS CASSEROLE CHILE RELLENO,3.63,USD,정면 반사,en
+p06.png,OREO CHOCOLATE CREME,4.58,USD,정면 저해상도,en
+p07.png,Milka Oreo,1.39,EUR,정면 저해상도,en
+p08.png,奥利奥 浓醇巧克力味,6.9,CNY,정면,zh
+p10.png,Pocky ALMOND CRUSH,198,JPY,정면,en
+p11.png,アネッサ パーフェクトUV ジェルNA,2280,JPY,정면,ja
+p12.png,Dove THICKENING RITUAL CONDITIONER,3.98,USD,정면 저해상도,en
+p15.png,蓝月亮 深层洁净护理洗衣液,16.9,CNY,기울임 반사,zh
+p16.png,SENSODYNE Fresh Impact,6.42,USD,기울임 저해상도,en
+p17.png,DURACELL POWER BOOST,8.18,USD,정면,en
+p18.png,Tide PODS free & gentle,21.44,USD,기울임 저해상도,en
+p19.png,Denk mit VOLLWASCHMITTEL LOVELY ROMANCE,2.65,EUR,정면,de
+p21.png,Persil POWER BARS,7.95,EUR,기울임 저해상도,en
+p22.png,舒客 敏感护理,15.5,CNY,기울임,zh
