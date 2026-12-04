@@ -1,1 +1,31 @@
-product,threshold,found_same,note
+﻿product,threshold,found_same,note
+キットカット オトナの甘さ ストロベリー,70,1
+キットカット オトナの甘さ ストロベリー,80,1
+キットカット オトナの甘さ ストロベリー,90,1
+ロキソニンS テープL,70,0,검색결과 0건
+ロキソニンS テープL,80,0,검색결과 0건
+ロキソニンS テープL,90,0,검색결과 0건
+OREO CHOCOLATE CREME,70,0,5번이 정답인데 미분류 4번 화이트크림 오분류
+OREO CHOCOLATE CREME,80,0,5번이 정답인데 미분류 4번 화이트크림 오분류
+OREO CHOCOLATE CREME,90,0,5번이 정답인데 미분류 same 없음
+Milka Oreo,70,1,사진 해상도 낮아 100g 추정 묶음 상품 포함
+Milka Oreo,80,1,사진 해상도 낮아 100g 추정 묶음 상품 포함
+Milka Oreo,90,1,사진 해상도 낮아 100g 추정 묶음 상품 포함
+奥利奥 浓醇巧克力味,70,0,같은 상품 없음 미니 웨이퍼롤 오분류
+奥利奥 浓醇巧克力味,80,0,같은 상품 없음 미니 오레오 오분류
+奥利奥 浓醇巧克力味,90,0,같은 상품 없음 same 없음
+Pocky ALMOND CRUSH,70,1,사진 식별 불가 가격으로 46g 추정 46g 상품 3 4 5번 잡힘
+Pocky ALMOND CRUSH,80,0,사진 식별 불가 가격으로 46g 추정 120g과 10개 묶음만 잡힘
+Pocky ALMOND CRUSH,90,0,사진 식별 불가 가격으로 46g 추정 120g과 10개 묶음만 잡힘
+アネッサ パーフェクトUV ジェルNA,70,0,NA 버전 없음 NB와 N만 검색됨
+アネッサ パーフェクトUV ジェルNA,80,0,NA 버전 없음 NB와 N만 검색됨
+アネッサ パーフェクトUV ジェルNA,90,0,NA 버전 없음 NB와 N만 검색됨
+Dove THICKENING RITUAL CONDITIONER,70,0,1건뿐 다른 제품 오분류
+Dove THICKENING RITUAL CONDITIONER,80,0,1건뿐 다른 제품 오분류
+Dove THICKENING RITUAL CONDITIONER,90,0,1건뿐 same 없음
+SENSODYNE Fresh Impact,70,0,1건뿐 다른 제품 same 없음
+SENSODYNE Fresh Impact,80,0,1건뿐 다른 제품 same 없음
+SENSODYNE Fresh Impact,90,0,1건뿐 다른 제품 same 없음
+Tide PODS free & gentle,70,1,사진 96개입 확인 캡슐 2번 잡힘 액체 3 4 5번 오분류
+Tide PODS free & gentle,80,0,액체세제만 잡혀 캡슐 놓침
+Tide PODS free & gentle,90,0,same 없음
