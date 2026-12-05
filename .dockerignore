@@ -1,0 +1,10 @@
+.env
+.venv
+venv
+.git
+__pycache__
+*.pyc
+.search_cache
+.search_quota
+results
+docs/validation/figures
