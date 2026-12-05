@@ -5,6 +5,7 @@
 """
 import os
 import pathlib
+import re
 import sys
 import tempfile
 from decimal import Decimal
@@ -33,6 +34,22 @@ def run_ocr(uploaded):
     finally:
         os.remove(tmp.name)
 
+def guess_defaults(review):
+    """입력칸에 미리 채울 추천값. OCR 후보일 뿐이며 사용자가 확인·수정해야 한다."""
+    fields = review["fields"]
+    cands = review["product_name_candidates"]
+    name = fields["product_name"] or (cands[0] if cands else "")
+    price = fields["price_text"] or ""
+    price_cands = []
+    for r in review["ocr_lines"]:
+        t = r["text"]
+        digits = re.sub(r"\D", "", t)
+        if (len(digits) >= 2 and set(digits) != {"0"}
+                and re.fullmatch(r"[¥$€]?\s*\d[\d.,]*\s*(円|元|JPY|CNY|USD|EUR)?", t)):
+            price_cands.append(t)
+    if not price and price_cands:
+        price = max(price_cands, key=lambda t: sum(c.isdigit() for c in t))
+    return name, price, price_cands
 
 def run_pipeline(fields, query, currency):
     """가격 추출 → 환산 → 국내가 검색. 화면에 쓸 결과 dict를 돌려준다."""
@@ -148,16 +165,20 @@ if review:
             st.dataframe(rows, hide_index=True)
     if review["product_name_candidates"]:
         st.caption("상품명 후보(자동 확정되지 않아요): " + " / ".join(review["product_name_candidates"]))
+    default_name, default_price, price_cands = guess_defaults(review)
     missing = review["missing_fields"]
     if missing:
-        st.caption("자동으로 찾지 못한 항목: " + ", ".join(missing))
+        st.caption("자동으로 확정하지 못한 항목: " + ", ".join(missing)
+                   + " (아래 칸의 추천값을 확인하고 고쳐 주세요)")
+    if price_cands:
+        st.caption("가격 후보: " + " / ".join(price_cands))
 
     with st.form("confirm"):
         brand = st.text_input("브랜드", fields["brand"] or "", key=f"brand_{rid}")
-        name = st.text_input("상품명 (필수)", fields["product_name"] or "", key=f"name_{rid}")
+        name = st.text_input("상품명 (필수)", default_name, key=f"name_{rid}")
         model = st.text_input("모델명", fields["model"] or "", key=f"model_{rid}")
         price_text = st.text_input("현지 가격 (예: ¥1,980 / 1980円 / 1980)",
-                                   fields["price_text"] or "", key=f"price_{rid}")
+                                   default_price, key=f"price_{rid}")
         query_in = st.text_input("국내 검색어 (비우면 '브랜드 상품명'으로 검색)", key=f"query_{rid}")
         submitted = st.form_submit_button("✅ 확인하고 가격 비교", type="primary")
 
