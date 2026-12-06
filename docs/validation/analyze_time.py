@@ -1,96 +1,104 @@
 
 import csv
+import math
 from pathlib import Path
 from statistics import mean
 
-# 팀원 4명
-people = ["채지원", "성영진", "강민지", "최현호"]
+people = ["채지원", "성영진", "최현호", "강민지"]
+path = Path(__file__).with_name("time_log.csv")
 
-# CSV 파일 위치
-file_path = Path(__file__).with_name("time_log.csv")
+with path.open(encoding="utf-8-sig", newline="") as f:
+    rows = list(csv.DictReader(f))
 
-# 측정 데이터 읽기
-with open(file_path, "r", encoding="utf-8-sig", newline="") as f:
-    reader = csv.DictReader(f)
-    rows = list(reader)
-
-# 정상적으로 필요한 조합 40개 생성
 expected = {
-    (person, str(no), method)
-    for person in people
-    for no in range(1, 6)
-    for method in ("manual", "system")
+    (p, str(n), m)
+    for p in people
+    for n in range(1, 6)
+    for m in ("manual", "system")
 }
 
-results = {}
+data = {}
 
-for row in rows:
+for r in rows:
+    key = (
+        r["person"].strip(),
+        r["product_no"].strip(),
+        r["method"].strip()
+    )
+
+    if key not in expected or key in data:
+        raise SystemExit(f"중복 또는 잘못된 기록: {key}")
+
+    status = (r["note"] or "").strip()
+
+    if status not in ("성공", "검색실패"):
+        raise SystemExit(f"상태 오류: {key}")
+
+    value = (r["seconds"] or "").strip()
+
     try:
-        key = (
-            row["person"].strip(),
-            row["product_no"].strip(),
-            row["method"].strip()
-        )
-        seconds = float(row["seconds"])
-    except (KeyError, ValueError, TypeError, AttributeError):
-        raise SystemExit("CSV 입력값을 확인하세요.")
+        seconds = float(value) if value else None
+    except ValueError:
+        raise SystemExit(f"시간 형식 오류: {key}")
 
-    if key not in expected:
-        raise SystemExit(f"잘못된 측정 조합: {key}")
+    if seconds is not None:
+        if not math.isfinite(seconds) or seconds <= 0:
+            raise SystemExit(f"시간 값 오류: {key}")
 
-    if key in results:
-        raise SystemExit(f"중복 측정 기록: {key}")
+    if status == "성공" and seconds is None:
+        raise SystemExit(f"성공 기록의 시간이 없음: {key}")
 
-    if not (0 < seconds < float("inf")):
-        raise SystemExit(f"시간 값 오류: {key}")
+    data[key] = (seconds, status)
 
-    results[key] = seconds
+if set(data) != expected:
+    raise SystemExit(
+        f"누락된 기록: {sorted(expected - set(data))}"
+    )
 
-missing = expected - set(results)
+print(f"기록 개수: {len(data)}/40")
 
-print("===== 측정 데이터 확인 =====")
-print(f"현재 기록: {len(results)}/40")
+for method, title in [
+    ("manual", "직접 검색"),
+    ("system", "우리 앱")
+]:
+    successes = [
+        data[(p, str(n), method)][0]
+        for p in people
+        for n in range(1, 6)
+        if data[(p, str(n), method)][1] == "성공"
+    ]
 
-if missing:
-    print("아직 누락된 측정이 있습니다.")
-    for item in sorted(missing):
-        print("누락:", item)
-    raise SystemExit("40개 측정 완료 후 결과를 계산하세요.")
+    count = len(successes)
 
-# 평균 시간 계산
-manual = [
-    results[(person, str(no), "manual")]
-    for person in people
-    for no in range(1, 6)
+    print(
+        f"{title}: 성공 {count}/20 "
+        f"({count / 20 * 100:.1f}%), "
+        f"실패 {20 - count}/20"
+    )
+
+    if successes:
+        print(f"성공 평균: {mean(successes):.2f}초")
+
+pairs = [
+    (
+        data[(p, str(n), "manual")][0],
+        data[(p, str(n), "system")][0]
+    )
+    for p in people
+    for n in range(1, 6)
+    if data[(p, str(n), "manual")][1] == "성공"
+    and data[(p, str(n), "system")][1] == "성공"
 ]
 
-system = [
-    results[(person, str(no), "system")]
-    for person in people
-    for no in range(1, 6)
-]
+if pairs:
+    manual_avg = mean(x for x, y in pairs)
+    system_avg = mean(y for x, y in pairs)
 
-manual_avg = mean(manual)
-system_avg = mean(system)
+    difference = manual_avg - system_avg
+    reduction = difference / manual_avg * 100
 
-difference = manual_avg - system_avg
-reduction = difference / manual_avg * 100
-
-print("\n===== 전체 시간 비교 =====")
-print(f"직접 검색 평균: {manual_avg:.2f}초")
-print(f"앱 사용 평균: {system_avg:.2f}초")
-print(f"평균 시간 차이: {difference:.2f}초")
-print(f"시간 단축률: {reduction:.2f}%")
-
-print("\n===== 팀원별 평균 =====")
-
-for person in people:
-    m = mean([
-        results[(person, str(no), "manual")]
-        for no in range(1, 6)
-    ])
-    s = mean([
-        results[(person, str(no), "system")]
-        for no in range(1, 6)
-    ])
-    print(f"{person}: 직접 {m:.2f}초 / 앱 {s:.2f}초")
+    print(f"비교 가능한 쌍: {len(pairs)}/20")
+    print(f"직접 검색 평균: {manual_avg:.2f}초")
+    print(f"앱 평균: {system_avg:.2f}초")
+    print(f"평균 단축 시간: {difference:.2f}초")
+    print(f"시간 단축률: {reduction:.2f}%")
