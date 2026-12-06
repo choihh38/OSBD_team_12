@@ -122,7 +122,9 @@ python -m unittest discover -s tests
 
 ## 라이선스
 
-추후 결정 (사용 오픈소스: PaddleOCR·PaddlePaddle — Apache-2.0, RapidFuzz — MIT, OpenCV — Apache-2.0 등)
+이 프로젝트는 [MIT License](LICENSE)로 공개합니다.
+사용한 오픈소스와 외부 서비스의 라이선스는 [docs/licenses.md](docs/licenses.md)를 참고하세요.
+
 ## 소요 시간 비교 실험
 
 ### 실험 상품
