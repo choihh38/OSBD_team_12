@@ -42,11 +42,15 @@ OCR 실패(파일 없음, 읽기 실패 등)는 예외로 전달되며 앱이 �
 
 | 함수 | 입력 | 반환 |
 |---|---|---|
-| `search_products(product_name)` | 검색어 | `[{name, price, link, source, mall, type, ...}]` (최대 5개, 실패·없음은 `[]`) |
-| `lowest_same(products)` | 위 목록 | `type == "same"` 중 최저가 1개 또는 `None` |
+| `search_products(product_name)` | 검색어 | `[{name, price, link, source, mall, type, quantity, unit_price, ...}]` (최대 5개, 실패·없음은 `[]`) |
+| `lowest_same(products)` | 위 목록 | `type == "same"` 중 낱개 가격이 가장 싼 1개 또는 `None` |
 
 - `type`: `same`(동일상품) / `alternative`(대체상품)
-- `price`는 원 단위 정수, `mall`과 `source`는 같은 값
+- `price`는 원 단위 정수(판매 총액), `mall`과 `source`는 같은 값
+- 선택 키 `quantity`, `unit_price`: `search_products`가 결과마다 채우지만, 없는 목록도 받을 수 있도록 앱과 `lowest_same`은 없으면 `quantity=1`, `unit_price=price`로 본다.
+  - `quantity`: 상품명에서 읽은 묶음 수량(정수, 못 찾으면 1). `2개`, `6봉`, `100gx10`, `1+1`처럼 판매 단위가 몇 개인지 나타내는 표현만 수량으로 보고, 용량 없는 `7개입`은 내용물 개수로 보아 1로 둔다. 1~30만 인정한다.
+  - `unit_price`: `price ÷ quantity`를 반올림한 낱개 가격(원, 정수)
+  - 이름만으로 추정한 값이라 틀릴 수 있으므로 화면은 링크에서 확인하라고 안내한다.
 - 검색 실패와 결과 없음 모두 `[]`이다. 앱은 `SERPAPI_API_KEY` 유무로만 구분한다.
 
 ## judge (B) — `judge/judge.py`
