@@ -170,9 +170,22 @@ def card_html(p, same, is_best):
     return (f'<div class="card"><div class="mall">{esc(str(p["mall"]))} '
             f'<span class="badge{alt}">{tag}</span>{badge}</div>'
             f'<div class="pname">{esc(name)}</div>'
-            f'<div class="price">{p["price"]:,.0f}원</div>'
+            f'<div class="price">{up(p):,.0f}원</div>'
+            f'{pack_note(p)}'
             f'<a class="btn" href="{esc(href, quote=True)}" target="_blank" '
             f'rel="noopener noreferrer">바로가기</a></div>')
+
+
+def up(p):
+    """비교 기준 가격 = 낱개 가격(없으면 판매 총액)."""
+    return p.get("unit_price", p["price"])
+
+
+def pack_note(p):
+    q = p.get("quantity", 1)
+    if q and q > 1:
+        return f'<div class="pname">낱개 기준 (총 {p["price"]:,.0f}원 / {q}개)</div>'
+    return ""
 
 
 def show_product_pager(same, alts, best):
@@ -223,16 +236,18 @@ def show_result(res):
         else:
             st.info("검색 결과가 없어요. 검색어를 바꾸거나, 터미널 로그에서 API 오류·호출 한도를 확인하세요.")
     else:
-        same = sorted((p for p in products if p.get("type") == "same"), key=lambda p: p["price"])
-        alts = sorted((p for p in products if p.get("type") != "same"), key=lambda p: p["price"])
+        same = sorted((p for p in products if p.get("type") == "same"), key=lambda p: up(p))
+        alts = sorted((p for p in products if p.get("type") != "same"), key=lambda p: up(p))
         show_product_pager(same, alts, best)
 
     sec("최저가 (동일상품 기준)")
     if best is None:
         st.warning("동일한 상품을 찾지 못해 국내 가격과 비교할 수 없어요. 상품명을 바꿔 다시 시도해 보세요.")
     else:
-        domestic = best["price"]
-        st.metric("국내 최저가", f"{domestic:,.0f}원")
+        domestic = up(best)
+        st.metric("국내 최저가 (낱개 기준)", f"{domestic:,.0f}원")
+        if best.get("quantity", 1) > 1:
+            st.caption(f"묶음 상품: 총 {best['price']:,.0f}원 ÷ {best['quantity']}개 = 낱개 {domestic:,.0f}원 (상품명으로 추정, 링크에서 확인)")
         st.caption(f"기준 상품: [{best['mall']}] {best['name']} ([바로가기]({best['link']}))")
         j = judge_price(krw, domestic)
         pct = (j["difference"] / Decimal(domestic) * 100) if domestic > 0 else Decimal(0)
