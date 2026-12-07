@@ -96,6 +96,53 @@ def _clean_source(value):
     return text
 
 
+# ---------------------------------------------------------------- 묶음 수량 / 낱개 가격
+MAX_PACK = 30  # 이보다 큰 숫자는 묶음 수량이 아니라 내용물 개수 등으로 보고 무시한다
+_PACK_WORD = r"(?:개|봉지|봉|팩|병|통|캔|박스|세트|ea|pcs)"
+_WEIGHT = r"\d+(?:\.\d+)?\s*(?:kg|g|ml|l)(?![a-z])"
+
+
+def parse_quantity(name):
+    """상품명에서 '같은 상품이 몇 개 묶였는지'(묶음 수량)를 읽는다. 못 찾으면 1.
+
+    - '2개', '6봉', '100gx10개', '110g x 6봉 묶음', '1+1' 처럼 판매 단위가 몇 개인지 나타내면 수량으로 본다.
+    - '7개입', '42개입'은 상품 한 개 안의 내용물 개수일 수 있어 기본은 1로 본다.
+      다만 '100g 12개입'처럼 앞에 용량이 있으면 100g짜리 12개 묶음으로 본다.
+    - 이름만으로 확실히 알 수 없는 경우가 있어 결과는 추정이다. 링크에서 확인하도록 안내한다.
+    """
+    text = str(name or "").lower()
+    found = []  # (위치, 수량)
+
+    # 1+1, 2+1 (증정 포함)
+    for m in re.finditer(r"(?<![\w+])(\d)\s*\+\s*(\d)(?![\w+])", text):
+        found.append((m.start(), int(m.group(1)) + int(m.group(2))))
+
+    # 100gx10, 110g x 6봉
+    for m in re.finditer(r"\d\s*(?:kg|g|ml|l)\s*[x×*]\s*(\d{1,2})(?!\d)", text):
+        found.append((m.start(), int(m.group(1))))
+
+    # 2개, 6봉, 3팩, 2세트 ('개입'은 제외)
+    for m in re.finditer(r"(?<![\d.])(\d{1,2})\s*" + _PACK_WORD + r"(?!입)", text):
+        found.append((m.start(), int(m.group(1))))
+
+    # 앞에 용량이 있는 'N개입' / 'N입' 은 묶음으로 본다
+    for m in re.finditer(r"(?<![\d.])(\d{1,2})\s*(?:개입|입)", text):
+        if re.search(_WEIGHT, text[:m.start()]):
+            found.append((m.start(), int(m.group(1))))
+
+    found = [(pos, q) for pos, q in found if 1 <= q <= MAX_PACK]
+    return min(found)[1] if found else 1
+
+
+def _with_unit_price(products):
+    """각 상품에 quantity(묶음 수량)와 unit_price(낱개 가격)를 넣는다. price는 판매 총액 그대로 둔다."""
+    out = []
+    for p in products:
+        q = parse_quantity(p.get("name"))
+        out.append({**p, "quantity": q, "unit_price": int(round(p["price"] / q))})
+    return out
+
+
 def _fetch_products(keyword):
     """SerpApi를 통해 네이버 쇼핑 상품 검색"""
 
@@ -220,10 +267,11 @@ def _needs_classify(products):
 
 
 def lowest_same(products):
-    """동일 상품(same) 중 가장 싼 항목 1개. 없으면 None.
+    """동일 상품(same) 중 낱개 가격이 가장 싼 항목 1개. 없으면 None.
     구매 판단용 최저가는 대체상품이 아니라 동일 상품만으로 계산해야 한다."""
     same = [p for p in products if p.get("type") == "same"]
-    return min(same, key=lambda p: p["price"]) if same else None
+    # 묶음 상품은 낱개 가격(unit_price)으로 비교한다. 없으면 판매 총액(price).
+    return min(same, key=lambda p: p.get("unit_price", p["price"])) if same else None
 
 
 def _save_cache(path, products):
@@ -256,7 +304,7 @@ def search_products(product_name, use_cache=True, retries=1,
                     products = _classify(products, product_name)
                     _save_cache(path, products)
 
-                return products
+                return _with_unit_price(products)
 
             except Exception:
                 pass
@@ -273,7 +321,7 @@ def search_products(product_name, use_cache=True, retries=1,
             if use_cache and products:
                 _save_cache(path, products)
 
-            return products
+            return _with_unit_price(products)
 
         except Exception as e:
             print(
@@ -302,7 +350,7 @@ if __name__ == "__main__":
     for i, item in enumerate(results, 1):
 
         print(f"\n{i}. {item['name']}")
-        print(f"   가격: {item['price']:,}원")
+        print(f"   가격: {item['price']:,}원 (낱개 {item['unit_price']:,}원 / {item['quantity']}개)")
         print(f"   판매처: {item['source']}")
         print(f"   구분: {item['type']}")
         print(f"   링크: {item['link']}")
