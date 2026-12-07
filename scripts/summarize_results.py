@@ -85,10 +85,12 @@ def main():
         check(tl, "time_log.csv", ["person", "product_no", "method", "seconds"])
         # seconds 가 비어 있으면(검색 실패) 제외하고, 수동·시스템 둘 다 성공한 쌍만 비교한다.
         tl["seconds"] = pd.to_numeric(tl["seconds"], errors="coerce")
+        check(tl, "time_log.csv", ["note"])
+        tl.loc[tl["note"].astype(str).str.strip() != "성공", "seconds"] = float("nan")
         wide = tl.pivot_table(index=["person", "product_no"], columns="method",
                               values="seconds", aggfunc="first")
         if {"manual", "system"} <= set(wide.columns):
-            total = len(wide)
+            total = tl[["person", "product_no"]].drop_duplicates().shape[0]
             pairs = wide.dropna(subset=["manual", "system"])
             if pairs.empty:
                 print("[경고] 수동·시스템이 모두 성공한 쌍이 없어요.")
