@@ -96,6 +96,62 @@ def _clean_source(value):
     return text
 
 
+# ---------------------------------------------------------------- 외국어 상품명 → 한글 검색어
+_HANGUL = re.compile(r"[가-힣]")
+_FOREIGN = re.compile(r"[\u3040-\u30ff\u3400-\u9fff]")  # 일본어 가나 + 한자(중국어/일본어)
+
+
+def to_korean_query(text):
+    """일본어·중국어 상품명을 한국 쇼핑몰에서 쓰는 한글 상품명으로 번역한다. (Gemini)
+
+    - 이미 한글이 있거나 일본어/중국어가 없으면 그대로 돌려준다.
+    - API 키가 없거나 번역에 실패하면 원본을 그대로 돌려준다. (검색은 계속 진행)
+    - 같은 문장은 파일로 저장해 두고 다시 부르지 않는다.
+    """
+    text = str(text or "").strip()
+    if not text or _HANGUL.search(text) or not _FOREIGN.search(text):
+        return text
+
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        return text
+
+    import hashlib
+    path = CACHE_DIR / f"tr_{hashlib.sha1(text.encode('utf8')).hexdigest()[:16]}.json"
+    try:
+        if path.exists():
+            return json.loads(path.read_text(encoding="utf8"))["ko"]
+    except (OSError, ValueError, KeyError):
+        pass
+
+    prompt = (
+        "다음은 일본어 또는 중국어로 된 상품명이다. 한국 쇼핑몰에서 이 상품을 찾을 때 쓰는 "
+        "한글 검색어로 바꿔라.\n"
+        "- 브랜드는 한국에서 통용되는 표기를 쓴다. (예: キットカット -> 킷캣)\n"
+        "- 맛, 용량, 수량 숫자는 그대로 유지한다.\n"
+        "- 설명 없이 검색어 한 줄만 출력한다.\n\n"
+        f"상품명: {text}"
+    )
+    try:
+        from google import genai
+        client = genai.Client(api_key=api_key)
+        resp = client.models.generate_content(
+            model=os.getenv("GEMINI_MODEL", "gemini-flash-latest"), contents=prompt)
+        ko = (resp.text or "").strip().splitlines()[0].strip(" \t\"'`") if (resp.text or "").strip() else ""
+    except Exception as e:
+        print(f"[search] 번역을 건너뜁니다: {e}")
+        return text
+
+    if not ko or len(ko) > 100 or not _HANGUL.search(ko):
+        return text
+    try:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"src": text, "ko": ko}, ensure_ascii=False), encoding="utf8")
+    except OSError:
+        pass
+    return ko
+
+
 # ---------------------------------------------------------------- 묶음 수량 / 낱개 가격
 MAX_PACK = 30  # 이보다 큰 숫자는 묶음 수량이 아니라 내용물 개수 등으로 보고 무시한다
 _PACK_WORD = r"(?:개|봉지|봉|팩|병|통|캔|박스|세트|ea|pcs)"

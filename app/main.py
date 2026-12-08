@@ -20,7 +20,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from judge.judge import judge_price
 from ocr.team_interface import apply_user_confirmation, inspect_product_info
 from price.price import CURRENCIES, convert_to_krw, extract_price
-from search.search_products import lowest_same, search_products
+from search.search_products import lowest_same, search_products, to_korean_query
 
 LOW_SCORE = 0.7  # ocr/team_interface.py 의 신뢰도 기준과 같은 값
 THEME = "#3FA9F5"        # 메인 하늘색 (발표 PPT 색에 맞추려면 이 값과 .streamlit/config.toml 의 primaryColor만 바꾸세요)
@@ -72,13 +72,16 @@ def run_pipeline(fields, query, currency):
     except ValueError as e:
         out["error"] = f"환율 처리 오류: {e}"
         return out
-    out["products"] = search_products(query)
+    # 일본어·중국어 상품명은 한글 검색어로 번역해서 검색한다 (실패하면 원본 그대로)
+    ko_query = to_korean_query(query)
+    out["query"] = ko_query
+    out["products"] = search_products(ko_query)
     return out
 
 
 CSS = """
 <style>
-.block-container {padding-top: 2rem; max-width: 1100px;}
+.block-container {padding-top: 4rem; max-width: 1100px;}
 .hero {background: linear-gradient(135deg, %THEME%, #86CBF9); color: #fff;
        padding: 24px 28px; border-radius: 18px; margin-bottom: 16px;}
 .hero h1 {color: #fff; margin: 0 0 6px 0; font-size: 1.8rem; padding: 0;}
@@ -92,7 +95,7 @@ CSS = """
 .sec span {color: %THEME_DARK%;}
 div[data-testid="stMetricValue"] {color: %INK%;}
 @media (max-width: 640px) {
-  .block-container {padding: 1rem .8rem 3rem .8rem;}
+  .block-container {padding: 4rem .8rem 3rem .8rem;}
   .hero {padding: 16px 16px; border-radius: 14px;}
   .hero h1 {font-size: 1.25rem;}
   .hero p {font-size: .88rem;}
